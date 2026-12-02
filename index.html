@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Carrinho RC — Controle Web</title>
+<style>
+  :root {
+    --fundo: #141416; --cartao: #222226; --borda: #3a3a40; --texto: #f2f2f4; --fraco: #9a9aa2;
+    --destaque: #ff9800; --erro: #ff5a52; --stop: #d32f2f; --liberar: #2e7d32;
+    --seta: #ffc107; --farol: #4fc3f7; --ok: #4caf50;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
+  main { max-width: 920px; margin: 0 auto; padding: 16px; display: grid; gap: 14px;
+    grid-template-columns: 1fr; }
+  @media (min-width: 820px) { main { grid-template-columns: 1fr 340px; align-items: start; } }
+
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; flex: 1; }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--fraco); font-size: 14px; }
+  .ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--erro); }
+  .ponto.on { background: var(--ok); }
+  .ponto.wait { background: var(--destaque); }
+
+  button { font: inherit; color: var(--texto); background: var(--cartao); border: 2px solid var(--borda);
+    border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #5a5a62; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primario { background: var(--destaque); border-color: var(--destaque); color: #000; font-weight: 700; }
+
+  .aviso { grid-column: 1 / -1; background: #3b2a12; border: 1px solid #6b4a17; border-radius: 10px;
+    padding: 10px 14px; font-size: 14px; display: none; }
+  .aviso.show { display: block; }
+
+  .painel { background: var(--cartao); border-radius: 14px; padding: 16px; }
+  .centro { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+  #joy { width: min(320px, 80vw); height: min(320px, 80vw); border-radius: 50%; background: #2a2a2e;
+    border: 2px solid #55555c; position: relative; touch-action: none; }
+  #joy::before, #joy::after { content: ""; position: absolute; background: #55555c; }
+  #joy::before { left: 50%; top: 10px; bottom: 10px; width: 1px; }
+  #joy::after { top: 50%; left: 10px; right: 10px; height: 1px; }
+  #cabeca { position: absolute; width: 72px; height: 72px; border-radius: 50%; background: var(--destaque);
+    left: 50%; top: 50%; transform: translate(-50%, -50%); box-shadow: 0 4px 14px #0008; pointer-events: none; }
+  #joy.off { opacity: .35; }
+  .motores { color: var(--fraco); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  .lateral { display: grid; gap: 12px; }
+  .linha { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .alternar { padding: 12px 4px; font-weight: 600; font-size: 14px; }
+  .alternar.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 25%, transparent); color: var(--c); }
+  .vel { display: grid; gap: 6px; }
+  .vel label { display: flex; justify-content: space-between; font-size: 14px; }
+  input[type=range] { width: 100%; accent-color: var(--destaque); }
+  #stop { height: 72px; font-size: 26px; font-weight: 800; letter-spacing: 4px; color: #fff;
+    background: var(--stop); border-color: var(--stop); }
+  #stop.travado { background: var(--liberar); border-color: var(--liberar); }
+  .teclas { font-size: 13px; color: var(--fraco); line-height: 1.7; }
+  kbd { background: #2e2e34; border: 1px solid var(--borda); border-bottom-width: 2px; border-radius: 4px;
+    padding: 0 5px; font-family: inherit; font-size: 12px; color: var(--texto); }
+  #log { font: 12px ui-monospace, Consolas, monospace; color: var(--fraco); max-height: 90px; overflow: auto;
+    white-space: pre-wrap; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Carrinho RC</h1>
+    <div class="status"><span class="ponto" id="ponto"></span><span id="statusTexto">Desconectado</span></div>
+    <button class="primario" id="btnConectar">Conectar</button>
+  </header>
+
+  <div class="aviso" id="aviso"></div>
+
+  <section class="painel centro">
+    <div id="joy" class="off"><div id="cabeca"></div></div>
+    <div class="motores" id="motores">Esquerdo 0% · Direito 0%</div>
+  </section>
+
+  <section class="lateral">
+    <div class="painel lateral">
+      <div class="linha">
+        <button class="alternar" id="btnSetaEsq" style="--c: var(--seta)">◀ Seta</button>
+        <button class="alternar" id="btnFarol" style="--c: var(--farol)">Farol</button>
+        <button class="alternar" id="btnAlerta" style="--c: var(--destaque)">⚠ Alerta</button>
+        <button class="alternar" id="btnSetaDir" style="--c: var(--seta)">Seta ▶</button>
+      </div>
+      <button id="btnBuzina">Buzina</button>
+      <div class="vel">
+        <label for="vel"><span>Velocidade máxima</span><span id="velTexto">100%</span></label>
+        <input type="range" id="vel" min="20" max="100" step="5" value="100">
+      </div>
+      <button id="stop">STOP</button>
+    </div>
+
+    <div class="painel teclas">
+      <b>Teclado</b><br>
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: dirigir ·
+      <kbd>Espaço</kbd>: STOP / LIBERAR<br>
+      <kbd>H</kbd> buzina · <kbd>L</kbd> farol · <kbd>Q</kbd> / <kbd>E</kbd> setas · <kbd>Z</kbd> alerta ·
+      <kbd>1</kbd>–<kbd>9</kbd>,<kbd>0</kbd> velocidade
+    </div>
+
+    <div class="painel"><pre id="log"></pre></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // ===== Protocolo (igual ao firmware) =====
+  const UUID_SERVICO = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+  const UUID_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // escrever
+  const UUID_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // notify
+  const INTERVALO_MS = 100;                                // firmware para após 350 ms sem M:
+
+  const $ = (id) => document.getElementById(id);
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  // ===== Estado =====
+  let dispositivo = null, rx = null, tx = null;
+  let conectado = false, enviandoMov = false, filaCmd = Promise.resolve();
+  let stopTravado = false, farol = false, setaEsq = false, setaDir = false, alerta = false;
+  let velocidade = 100;
+  let joy = { x: 0, y: 0 };          // joystick na tela
+  const teclas = new Set();          // teclas de direção pressionadas
+
+  // ===== Log e status =====
+  function log(msg) {
+    const l = $('log');
+    const hora = new Date().toLocaleTimeString();
+    l.textContent = `${hora}  ${msg}\n` + l.textContent.split('\n').slice(0, 30).join('\n');
+  }
+  function status(texto, estado) {
+    $('statusTexto').textContent = texto;
+    $('ponto').className = 'ponto' + (estado ? ' ' + estado : '');
+  }
+  function aviso(html) {
+    $('aviso').innerHTML = html || '';
+    $('aviso').classList.toggle('show', !!html);
+  }
+
+  // ===== Suporte do navegador =====
+  if (!navigator.bluetooth) {
+    aviso('Este navegador não tem Web Bluetooth. Use o <b>Google Chrome</b> ou o <b>Microsoft Edge</b> ' +
+          '(Windows, Android, macOS). No iPhone não funciona.');
+    $('btnConectar').disabled = true;
+  } else if (!window.isSecureContext) {
+    aviso('Abra esta página por <b>http://localhost</b> ou como arquivo local. ' +
+          'Em endereços http comuns o Chrome bloqueia o Bluetooth.');
+  }
+
+  // ===== Mistura diferencial =====
+  function misturar(x, y, vel) {
+    let esq = y + x, dir = y - x;
+    const maior = Math.max(1, Math.abs(esq), Math.abs(dir));
+    esq = Math.round(esq / maior * vel) || 0;
+    dir = Math.round(dir / maior * vel) || 0;
+    return [esq, dir];
+  }
+
+  function direcaoAtual() {
+    // teclado tem prioridade quando alguma tecla de direção está pressionada
+    if (teclas.size) {
+      const y = (teclas.has('f') ? 1 : 0) - (teclas.has('t') ? 1 : 0);
+      let x = (teclas.has('d') ? 1 : 0) - (teclas.has('e') ? 1 : 0);
+      if (y !== 0) x *= 0.6;           // curva mais suave andando
+      return { x, y };
+    }
+    return joy;
+  }
+
+  function motoresAtuais() {
+    if (stopTravado) return [0, 0];
+    const d = direcaoAtual();
+    return misturar(d.x, d.y, velocidade);
+  }
+
+  // ===== Envio =====
+  async function escrever(texto) {
+    const dados = enc.encode(texto + '\n');
+    if (rx.properties.writeWithoutResponse && rx.writeValueWithoutResponse) {
+      await rx.writeValueWithoutResponse(dados);
+    } else {
+      await rx.writeValue(dados);
+    }
+  }
+
+  // comandos pontuais vão numa fila para não colidir entre si
+  function enviar(cmd) {
+    if (!conectado) return;
+    filaCmd = filaCmd.then(() => escrever(cmd)).catch((e) => log(`Falha ao enviar ${cmd}: ${e.message}`));
+  }
+
+  async function cicloMovimento() {
+    const [esq, dir] = motoresAtuais();
+    $('motores').textContent = `Esquerdo ${esq}% · Direito ${dir}%`;
+    if (!conectado || enviandoMov) return;
+    enviandoMov = true;
+    try {
+      await filaCmd;                   // não atropela um comando pontual em andamento
+      await escrever(`M:${esq}:${dir}`);
+    } catch (e) {
+      // falha pontual: tenta de novo no próximo ciclo
+    } finally {
+      enviandoMov = false;
+    }
+  }
+  setInterval(cicloMovimento, INTERVALO_MS);
+
+  // ===== Conexão =====
+  async function conectar() {
+    try {
+      aviso('');
+      status('Escolha o carrinho…', 'wait');
+      dispositivo = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'Carrinho' }, { services: [UUID_SERVICO] }],
+        optionalServices: [UUID_SERVICO],
+      });
+      dispositivo.addEventListener('gattserverdisconnected', aoDesconectar);
+
+      status('Conectando…', 'wait');
+      const servidor = await dispositivo.gatt.connect();
+      const servico = await servidor.getPrimaryService(UUID_SERVICO);
+      rx = await servico.getCharacteristic(UUID_RX);
+      tx = await servico.getCharacteristic(UUID_TX);
+      tx.addEventListener('characteristicvaluechanged', aoReceber);
+      await tx.startNotifications();
+
+      conectado = true;
+      status(`Conectado: ${dispositivo.name || 'Carrinho'}`, 'on');
+      $('btnConectar').textContent = 'Desconectar';
+      $('joy').classList.toggle('off', stopTravado);
+      log('Conectado por BLE.');
+      // reenvia o estado das luzes que já estiver marcado na tela
+      enviar(`LIGHT:${farol ? 1 : 0}`);
+      enviar(`HAZARD:${alerta ? 1 : 0}`);
+      if (!alerta) { enviar(`LEFT:${setaEsq ? 1 : 0}`); enviar(`RIGHT:${setaDir ? 1 : 0}`); }
+    } catch (e) {
+      status('Desconectado', '');
+      if (e.name === 'NotFoundError') { log('Nenhum carrinho escolhido.'); return; }
+      log(`Erro: ${e.message}`);
+      aviso(`Não foi possível conectar: ${e.message}<br>` +
+            'Confira se o carrinho está ligado com o firmware novo e se o Bluetooth do computador está ativo.');
+      try { dispositivo?.gatt?.disconnect(); } catch {}
+    }
+  }
+
+  function aoReceber(ev) {
+    const texto = dec.decode(ev.target.value).trim();
+    texto.split('\n').map((s) => s.trim()).filter(Boolean).forEach((msg) => {
+      log(`← ${msg}`);
+      if (msg === 'STOP:1') definirStop(true, false);
+      if (msg === 'STOP:0') definirStop(false, false);
+    });
+  }
+
+  function aoDesconectar() {
+    conectado = false;
+    rx = tx = null;
+    status('Desconectado', '');
+    $('btnConectar').textContent = 'Conectar';
+    $('joy').classList.add('off');
+    log('Conexão encerrada. O carrinho parou.');
+  }
+
+  async function desconectar() {
+    if (!dispositivo?.gatt?.connected) return aoDesconectar();
+    try { await escrever('M:0:0'); } catch {}
+    dispositivo.gatt.disconnect();
+  }
+
+  $('btnConectar').addEventListener('click', () => (conectado ? desconectar() : conectar()));
+
+  // ===== Botões =====
+  function pintar() {
+    $('btnFarol').classList.toggle('on', farol);
+    $('btnSetaEsq').classList.toggle('on', setaEsq);
+    $('btnSetaDir').classList.toggle('on', setaDir);
+    $('btnAlerta').classList.toggle('on', alerta);
+    $('stop').textContent = stopTravado ? 'LIBERAR' : 'STOP';
+    $('stop').classList.toggle('travado', stopTravado);
+    $('joy').classList.toggle('off', stopTravado || !conectado);
+    $('velTexto').textContent = `${velocidade}%`;
+    $('vel').value = velocidade;
+  }
+
+  function alternarFarol() { farol = !farol; enviar(`LIGHT:${farol ? 1 : 0}`); pintar(); }
+  function alternarSeta(esquerda) {
+    if (esquerda) {
+      setaEsq = !setaEsq; if (setaEsq) { setaDir = false; alerta = false; }
+      enviar(`LEFT:${setaEsq ? 1 : 0}`);
+    } else {
+      setaDir = !setaDir; if (setaDir) { setaEsq = false; alerta = false; }
+      enviar(`RIGHT:${setaDir ? 1 : 0}`);
+    }
+    pintar();
+  }
+  function alternarAlerta() {
+    alerta = !alerta; if (alerta) { setaEsq = false; setaDir = false; }
+    enviar(`HAZARD:${alerta ? 1 : 0}`);
+    pintar();
+  }
+  function buzinar() { enviar('H'); }
+  function definirStop(travar, mandar = true) {
+    stopTravado = travar;
+    if (travar) { soltarJoystick(); teclas.clear(); }
+    if (mandar) enviar(travar ? 'STOP' : 'RELEASE');
+    pintar();
+  }
+  function definirVelocidade(v) { velocidade = Math.max(20, Math.min(100, v)); pintar(); }
+
+  $('btnFarol').onclick = alternarFarol;
+  $('btnSetaEsq').onclick = () => alternarSeta(true);
+  $('btnSetaDir').onclick = () => alternarSeta(false);
+  $('btnAlerta').onclick = alternarAlerta;
+  $('btnBuzina').onclick = buzinar;
+  $('stop').onclick = () => definirStop(!stopTravado);
+  $('vel').oninput = (e) => definirVelocidade(+e.target.value);
+
+  // ===== Joystick (mouse e toque) =====
+  const area = $('joy'), cabeca = $('cabeca');
+  let ponteiro = null;
+
+  function moverJoystick(ev) {
+    const r = area.getBoundingClientRect();
+    const raio = r.width / 2 - 36;
+    let dx = ev.clientX - (r.left + r.width / 2);
+    let dy = ev.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > raio) { dx = dx / d * raio; dy = dy / d * raio; }
+    cabeca.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    joy = { x: dx / raio, y: -dy / raio };
+  }
+  function soltarJoystick() {
+    ponteiro = null;
+    joy = { x: 0, y: 0 };
+    cabeca.style.transform = 'translate(-50%, -50%)';
+  }
+
+  area.addEventListener('pointerdown', (ev) => {
+    if (stopTravado || !conectado) return;
+    ponteiro = ev.pointerId;
+    area.setPointerCapture(ev.pointerId);
+    moverJoystick(ev);
+  });
+  area.addEventListener('pointermove', (ev) => { if (ev.pointerId === ponteiro) moverJoystick(ev); });
+  area.addEventListener('pointerup', (ev) => { if (ev.pointerId === ponteiro) soltarJoystick(); });
+  area.addEventListener('pointercancel', soltarJoystick);
+  area.addEventListener('lostpointercapture', soltarJoystick);
+
+  // ===== Teclado =====
+  const direcoes = {
+    KeyW: 'f', ArrowUp: 'f', KeyS: 't', ArrowDown: 't',
+    KeyA: 'e', ArrowLeft: 'e', KeyD: 'd', ArrowRight: 'd',
+  };
+  document.addEventListener('keydown', (ev) => {
+    if (ev.target.tagName === 'INPUT') return;
+    const dir = direcoes[ev.code];
+    if (dir) {
+      ev.preventDefault();
+      if (!stopTravado) teclas.add(dir);
+      return;
+    }
+    if (ev.repeat) return;
+    switch (ev.code) {
+      case 'Space': ev.preventDefault(); definirStop(!stopTravado); break;
+      case 'KeyH': buzinar(); break;
+      case 'KeyL': alternarFarol(); break;
+      case 'KeyQ': alternarSeta(true); break;
+      case 'KeyE': alternarSeta(false); break;
+      case 'KeyZ': alternarAlerta(); break;
+      default:
+        if (/^Digit[0-9]$/.test(ev.code)) {
+          const n = +ev.code.slice(5);
+          definirVelocidade(n === 0 ? 100 : n * 10);
+        }
+    }
+  });
+  document.addEventListener('keyup', (ev) => {
+    const dir = direcoes[ev.code];
+    if (dir) teclas.delete(dir);
+  });
+  // trocou de janela com tecla pressionada: solta tudo
+  window.addEventListener('blur', () => { teclas.clear(); soltarJoystick(); });
+
+  pintar();
+  log('Pronto. Clique em Conectar.');
+})();
+</script>
+</body>
+</html>
