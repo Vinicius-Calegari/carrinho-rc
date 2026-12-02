@@ -97,7 +97,7 @@
 
     <div class="painel teclas">
       <b>Teclado</b><br>
-      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas: dirigir ·
+      <kbd>W</kbd>/<kbd>S</kbd> frente/ré + <kbd>A</kbd>/<kbd>D</kbd> virar (juntos = curva; sozinho = gira no lugar) ·
       <kbd>Espaço</kbd>: STOP / LIBERAR<br>
       <kbd>H</kbd> buzina · <kbd>L</kbd> farol · <kbd>Q</kbd> / <kbd>E</kbd> setas · <kbd>Z</kbd> alerta ·
       <kbd>1</kbd>–<kbd>9</kbd>,<kbd>0</kbd> velocidade
@@ -152,21 +152,35 @@
           'Em endereços http comuns o Chrome bloqueia o Bluetooth.');
   }
 
-  // ===== Mistura diferencial =====
+  // ===== Mistura "modo carro" =====
+  // - Frente/ré + virar: as duas rodas no mesmo sentido; a de dentro da curva só desacelera.
+  // - Só virar (joystick na horizontal / A ou D sozinho): gira no lugar.
+  // - Ré virando para a direita: a traseira vai para a direita (como um carro de verdade).
+  const ZONA_GIRO = 0.2;   // |y| abaixo disto = girar no lugar
+  const CURVA = 0.8;       // virando tudo, a roda de dentro fica com 20% da de fora
+  const GIRO = 0.7;        // velocidade do giro no lugar (70% da máxima)
+
   function misturar(x, y, vel) {
-    let esq = y + x, dir = y - x;
-    const maior = Math.max(1, Math.abs(esq), Math.abs(dir));
-    esq = Math.round(esq / maior * vel) || 0;
-    dir = Math.round(dir / maior * vel) || 0;
-    return [esq, dir];
+    x = Math.max(-1, Math.min(1, x));
+    y = Math.max(-1, Math.min(1, y));
+    let esq, dir;
+    if (Math.abs(y) < ZONA_GIRO) {
+      esq = x * GIRO;
+      dir = -x * GIRO;
+    } else {
+      const s = Math.sign(y) * Math.min(1, Math.hypot(x, y));
+      const dentro = 1 - Math.abs(x) * CURVA;
+      esq = s * (x < 0 ? dentro : 1);
+      dir = s * (x > 0 ? dentro : 1);
+    }
+    return [Math.round(esq * vel) || 0, Math.round(dir * vel) || 0];
   }
 
   function direcaoAtual() {
     // teclado tem prioridade quando alguma tecla de direção está pressionada
     if (teclas.size) {
       const y = (teclas.has('f') ? 1 : 0) - (teclas.has('t') ? 1 : 0);
-      let x = (teclas.has('d') ? 1 : 0) - (teclas.has('e') ? 1 : 0);
-      if (y !== 0) x *= 0.6;           // curva mais suave andando
+      const x = (teclas.has('d') ? 1 : 0) - (teclas.has('e') ? 1 : 0);
       return { x, y };
     }
     return joy;
