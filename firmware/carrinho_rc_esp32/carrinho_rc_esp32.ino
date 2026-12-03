@@ -49,12 +49,13 @@
 #endif
 
 // ================= PINAGEM =================
-// L298N - canal direito (OUT1/OUT2)
+// Chassi 4WD: os 2 motores de cada lado ficam em paralelo no mesmo canal do L298N.
+// L298N - canal direito (OUT1/OUT2): motores dianteiro e traseiro direitos
 static const int IN1 = 18;
 static const int IN2 = 19;
 static const int ENA = 25;  // remover o jumper ENA do L298N e ligar aqui
 
-// L298N - canal esquerdo (OUT3/OUT4)
+// L298N - canal esquerdo (OUT3/OUT4): motores dianteiro e traseiro esquerdos
 static const int IN3 = 22;
 static const int IN4 = 23;
 static const int ENB = 26;  // remover o jumper ENB do L298N e ligar aqui
