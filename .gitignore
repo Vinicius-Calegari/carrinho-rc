@@ -1,0 +1,20 @@
+# App (React Native / Expo)
+node_modules/
+.expo/
+dist/
+web-build/
+
+# Pastas nativas geradas pelo Expo (recriadas no build)
+app/android/
+app/ios/
+
+# Arduino
+build/
+*.bin
+*.elf
+
+# Sistema
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
