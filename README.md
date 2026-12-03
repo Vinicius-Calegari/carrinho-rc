@@ -106,6 +106,8 @@ O controle calcula a velocidade de cada roda e manda `M:<esquerda>:<direita>` a 
 | Freio/ré direito | 17 (TX2) | resistor 150 Ω → LED vermelho → GND |
 | Buzzer | 27 | + do buzzer (− no GND) |
 
+**Motores (4WD):** cada motor move uma roda, e os dois de cada lado ficam em paralelo. **OUT1** recebe o + dos 2 motores direitos e **OUT2** o − deles. **OUT3** recebe o + dos 2 motores esquerdos e **OUT4** o − deles.
+
 **Energia:** pilhas (pela chave) → borne 12V do L298N; ESP32 pelo USB do power bank. **O GND das pilhas, do L298N e do ESP32 precisa ser comum.** Não use a saída 5V do L298N para o ESP32: com 6 V na entrada, ela fica abaixo de 5 V.
 
 O passo a passo completo, com opções de alimentação, teste com as rodas no ar e ajustes, está em **[docs/MONTAGEM.md](docs/MONTAGEM.md)**.

@@ -21,12 +21,16 @@ Monte com **tudo desligado** (pilhas fora do suporte, USB desconectado). Ligue a
 
 ## 1. Motores no L298N
 
-| L298N | Liga em |
-| --- | --- |
-| OUT1 / OUT2 | os 2 motores do lado **direito** (dianteiro + traseiro), em paralelo |
-| OUT3 / OUT4 | os 2 motores do lado **esquerdo** (dianteiro + traseiro), em paralelo |
+Cada motor move uma roda. Os dois motores de cada lado ficam **em paralelo**: os dois fios positivos vão juntos num borne, e os dois negativos juntos no outro. As 4 saídas do L298N ficam assim:
 
-O L298N tem só dois canais, então cada lado funciona como um motor só: junte os fios dos dois motores do mesmo lado e ligue no mesmo par de bornes. Não precisa mudar nada no firmware.
+| Borne do L298N | Fios que entram |
+| --- | --- |
+| OUT1 | **+** do motor dianteiro direito **e** **+** do motor traseiro direito |
+| OUT2 | **−** do motor dianteiro direito **e** **−** do motor traseiro direito |
+| OUT3 | **+** do motor dianteiro esquerdo **e** **+** do motor traseiro esquerdo |
+| OUT4 | **−** do motor dianteiro esquerdo **e** **−** do motor traseiro esquerdo |
+
+Assim cada lado funciona como um motor só (o L298N tem dois canais: OUT1/OUT2 e OUT3/OUT4). Não precisa mudar nada no firmware.
 
 **Os dois motores do mesmo lado têm que girar no mesmo sentido.** Ligue os dois com a mesma polaridade (o fio "de cima" de cada motor no mesmo borne). Se, no teste, uma roda de um lado girar para frente e a outra do mesmo lado para trás, inverta os dois fios **só desse motor**. O firmware não resolve esse caso, porque os dois recebem o mesmo sinal.
 
