@@ -8,7 +8,7 @@ Monte com **tudo desligado** (pilhas fora do suporte, USB desconectado). Ligue a
 | --- | --- | --- |
 | ESP32 DevKit 30 pinos (ESP32-WROOM-32) | 1 | "ESP32 Dev Module" na Arduino IDE |
 | Ponte H L298N | 1 | |
-| Motores DC com rodas (chassi 2WD) | 2 | |
+| Motores DC com rodas (chassi 4WD) | 4 | 2 de cada lado |
 | Suporte para 4 pilhas AA + 4 pilhas alcalinas | 1 | 6 V |
 | Chave liga/desliga | 1 | no fio + das pilhas |
 | LED branco 5 mm | 2 | faróis/setas |
@@ -23,10 +23,14 @@ Monte com **tudo desligado** (pilhas fora do suporte, USB desconectado). Ligue a
 
 | L298N | Liga em |
 | --- | --- |
-| OUT1 / OUT2 | motor **direito** |
-| OUT3 / OUT4 | motor **esquerdo** |
+| OUT1 / OUT2 | os 2 motores do lado **direito** (dianteiro + traseiro), em paralelo |
+| OUT3 / OUT4 | os 2 motores do lado **esquerdo** (dianteiro + traseiro), em paralelo |
 
-Não importa a ordem dos dois fios de cada motor: se algum lado girar ao contrário, corrige no firmware (passo 7).
+O L298N tem só dois canais, então cada lado funciona como um motor só: junte os fios dos dois motores do mesmo lado e ligue no mesmo par de bornes. Não precisa mudar nada no firmware.
+
+**Os dois motores do mesmo lado têm que girar no mesmo sentido.** Ligue os dois com a mesma polaridade (o fio "de cima" de cada motor no mesmo borne). Se, no teste, uma roda de um lado girar para frente e a outra do mesmo lado para trás, inverta os dois fios **só desse motor**. O firmware não resolve esse caso, porque os dois recebem o mesmo sinal.
+
+Fora isso, não importa a ordem dos fios: se um lado inteiro girar ao contrário, corrige no firmware (passo 7).
 
 ## 2. Controle: L298N → ESP32
 
@@ -94,7 +98,7 @@ Power bank: alguns desligam sozinhos quando o consumo é baixo. Se o ESP32 apaga
 
 ## 7. Corrigir a polaridade dos motores
 
-As duas rodas devem girar **para frente**. O firmware já vem com o motor esquerdo invertido, que foi o que o protótipo precisou:
+As quatro rodas devem girar **para frente**. O firmware já vem com o motor esquerdo invertido, que foi o que o protótipo precisou:
 
 ```cpp
 static const bool INVERT_LEFT  = true;   // roda esquerda ao contrário -> troque true/false
@@ -108,6 +112,8 @@ Se no seu carrinho uma roda ainda girar ao contrário, troque o valor da constan
 | Gira no lugar para a esquerda | troque `INVERT_LEFT` |
 | Gira no lugar para a direita | troque `INVERT_RIGHT` |
 | Vai de ré | troque os dois |
+
+Se as duas rodas do **mesmo lado** girarem em sentidos opostos, o problema é a fiação de um motor, não o firmware: inverta os dois fios só desse motor (passo 1).
 
 Se o joystick para a **direita** fizer o carrinho virar para a **esquerda**, os motores estão trocados de lado: inverta os conectores OUT1/OUT2 com OUT3/OUT4.
 
@@ -123,7 +129,7 @@ Se o carrinho só "zumbe" e não sai do lugar em velocidade baixa, aumente para 
 
 ## 9. Conferência final
 
-- [ ] Rodas giram para frente com o joystick para frente
+- [ ] As 4 rodas giram para frente com o joystick para frente
 - [ ] Joystick para a direita vira para a direita
 - [ ] Soltar o joystick para o carrinho; as luzes de freio acendem
 - [ ] STOP trava; o joystick não move até tocar em LIBERAR

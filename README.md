@@ -71,7 +71,7 @@ flowchart LR
     BLE --> P
     SPP --> P
     P --> F
-    F --> L298N["Ponte H L298N"] --> M["Motores<br/>esquerdo / direito"]
+    F --> L298N["Ponte H L298N"] --> M["4 motores<br/>2 à esquerda / 2 à direita"]
     P --> LED["Faróis, setas,<br/>freio/ré"]
     P --> BZ["Buzzer<br/>(buzina + bip de ré)"]
 ```
@@ -84,7 +84,7 @@ O controle calcula a velocidade de cada roda e manda `M:<esquerda>:<direita>` a 
 | --- | --- | --- |
 | ESP32 DevKit 30 pinos (ESP32-WROOM-32) | 1 | "ESP32 Dev Module" na Arduino IDE |
 | Ponte H L298N | 1 | jumpers ENA e ENB **removidos** |
-| Chassi 2WD com 2 motores DC | 1 | |
+| Chassi 4WD com 4 motores DC | 1 | 2 motores por lado, ligados em paralelo |
 | Suporte + 4 pilhas AA alcalinas | 1 | 6 V para os motores |
 | Chave liga/desliga | 1 | no + das pilhas |
 | LED branco 5 mm + resistor 47 Ω | 2 | faróis/setas |
@@ -96,10 +96,10 @@ O controle calcula a velocidade de cada roda e manda `M:<esquerda>:<direita>` a 
 
 | Função | GPIO | Liga em |
 | --- | --- | --- |
-| ENA (PWM motor direito) | 25 | L298N ENA |
-| IN1 / IN2 | 18 / 19 | L298N IN1 / IN2 → OUT1/OUT2 = motor **direito** |
-| ENB (PWM motor esquerdo) | 26 | L298N ENB |
-| IN3 / IN4 | 22 / 23 | L298N IN3 / IN4 → OUT3/OUT4 = motor **esquerdo** |
+| ENA (PWM lado direito) | 25 | L298N ENA |
+| IN1 / IN2 | 18 / 19 | L298N IN1 / IN2 → OUT1/OUT2 = 2 motores do lado **direito** (em paralelo) |
+| ENB (PWM lado esquerdo) | 26 | L298N ENB |
+| IN3 / IN4 | 22 / 23 | L298N IN3 / IN4 → OUT3/OUT4 = 2 motores do lado **esquerdo** (em paralelo) |
 | Farol/seta esquerdo | 15 | resistor 47 Ω → LED branco → GND |
 | Farol/seta direito | 4 | resistor 47 Ω → LED branco → GND |
 | Freio/ré esquerdo | 33 | resistor 150 Ω → LED vermelho → GND |
@@ -234,7 +234,8 @@ carrinho-rc/
 | --- | --- |
 | Nenhum controle encontra o carrinho | Firmware gravado? Bluetooth do celular/PC ligado? Monitor Serial mostra `BLE anunciando`? |
 | Motores não giram, LEDs funcionam | GND comum; jumpers ENA/ENB removidos; pilhas novas |
-| Frente faz o carrinho girar | Um motor invertido: ajuste `INVERT_LEFT` / `INVERT_RIGHT` |
+| Frente faz o carrinho girar | Um lado invertido: ajuste `INVERT_LEFT` / `INVERT_RIGHT` |
+| Duas rodas do mesmo lado giram em sentidos opostos | Fiação de um motor invertida: troque os dois fios só desse motor |
 | Virar para a direita vira para a esquerda | Motores trocados de lado: troque OUT1/OUT2 com OUT3/OUT4 |
 | Só zumbe em baixa velocidade | Aumente `PWM_MIN_PERCENT` |
 | ESP32 reinicia ao acelerar | Monitor Serial mostra `QUEDA DE TENSAO`: alimente o ESP32 pelo power bank |
