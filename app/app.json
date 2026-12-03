@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "Carrinho RC",
+    "slug": "carrinho-rc",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#141416",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.carrinhorc.app",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "O app usa Bluetooth para controlar o carrinho.",
+        "NSBluetoothPeripheralUsageDescription": "O app usa Bluetooth para controlar o carrinho."
+      }
+    },
+    "android": {
+      "package": "com.carrinhorc.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.VIBRATE"]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "modes": ["central"],
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "O app usa Bluetooth para controlar o carrinho."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24
+          }
+        }
+      ]
+    ]
+  }
+}
