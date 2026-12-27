@@ -6,7 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://vinicius-calegari.github.io/carrinho-rc/"><b>▶ Abrir o controle web</b></a>
+  <a href="https://vinicius-calegari.github.io/carrinho-rc/"><b>▶ Abrir o controle web</b></a> ·
+  <a href="https://www.linkedin.com/feed/update/urn:li:activity:7534398514991374336/"><b>Ver o carrinho andando (vídeo)</b></a>
 </p>
 
 <p align="center">
