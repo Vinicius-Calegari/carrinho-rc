@@ -17,6 +17,8 @@
   <img alt="Web Bluetooth" src="https://img.shields.io/badge/Web-Web_Bluetooth-4285F4?logo=googlechrome&logoColor=white">
 </p>
 
+Projeto da disciplina do primeiro período de Engenharia de Controle e Automação na UFLA. O grupo ajudou a conseguir os componentes; a montagem, as ligações, o firmware, o app e o controle web foram feitos por mim, Vinícius Calegari.
+
 ---
 
 ## Sumário
